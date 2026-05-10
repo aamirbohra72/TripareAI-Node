@@ -6,7 +6,7 @@ const envSchema = z.object({
   TEMPORAL_ADDRESS: z.string().default('127.0.0.1:7233'),
   TEMPORAL_NAMESPACE: z.string().default('default'),
   TEMPORAL_TASK_QUEUE: z.string().default('hotel-offers'),
-  REDIS_URL: z.string().default('redis://127.0.0.1:6379'),
+  REDIS_URL: z.string().default('redis://127.0.0.1:6380'),
   APP_BASE_URL: z.string().url().default('http://127.0.0.1:3000'),
   SUPPLIER_HTTP_TIMEOUT_MS: z.coerce.number().default(8000),
   REDIS_CACHE_TTL_SECONDS: z.coerce.number().default(3600),

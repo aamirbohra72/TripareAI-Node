@@ -38,7 +38,7 @@ Set `FAIL_SUPPLIER_A=1` or `FAIL_SUPPLIER_B=1` on the **api** service (see `dock
 
 ## Local development
 
-Prerequisites: Node 20+, **Docker Desktop** (for Temporal + Postgres + Redis), or run those services yourself on `7233` / `6379`.
+Prerequisites: Node 20+, **Docker Desktop** (for Temporal + Postgres + Redis), or run those services yourself on `7233` / `6380`.
 
 **Without Temporal + Redis running, `/api/hotels` will fail** (the worker also exits if `127.0.0.1:7233` refuses connections).
 
@@ -70,7 +70,7 @@ docker compose up --build
 
 - API: `http://localhost:3000`
 - Temporal gRPC: `localhost:7233`
-- Redis: `localhost:6379`
+- Redis: `localhost:6380` (mapped to container `6379`)
 
 On first boot, allow **30–60 seconds** for Temporal and Postgres to finish schema setup before hitting `/api/hotels`.
 
@@ -81,6 +81,7 @@ Requires **Docker Desktop** (or compatible engine) running locally.
 - **`Connection refused` / `Failed to connect before the deadline` on `127.0.0.1:7233`:** Run `docker compose ps`. If `temporal` is **Exited**, check `docker compose logs temporal` — the compose file must use **`DB=postgres12`** for `temporalio/auto-setup` (not `postgresql`), and must not point `DYNAMIC_CONFIG_FILE_PATH` at a missing file.
 - **`502` / `Hotel orchestration failed` right after `docker compose up`:** Temporal is still starting; wait and retry, or check worker logs (`docker compose logs worker`).
 - **Connection errors to `7233`:** Confirm the `temporal` container is **running** (not exited) and port `7233` is published.
+- **Redis keys appear empty in container while API returns 200:** your app may be writing to a different local Redis. Use `REDIS_URL=redis://127.0.0.1:6380` and run `docker compose up -d redis` to force the app to target the compose Redis container.
 
 ## Postman
 

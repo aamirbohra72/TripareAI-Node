@@ -46,7 +46,24 @@ export async function saveMergedOffers(
     pipe.zadd(zkey, o.price, member);
   }
   pipe.expire(zkey, config.REDIS_CACHE_TTL_SECONDS);
-  await pipe.exec();
+  const result = await pipe.exec();
+  if (!result) {
+    throw new Error('Redis pipeline returned no result');
+  }
+  const failed = result.find(([err]) => err);
+  if (failed?.[0]) {
+    throw failed[0];
+  }
+  logger.debug(
+    {
+      redisUrl: config.REDIS_URL,
+      city: ck,
+      jsonKey,
+      zkey,
+      offerCount: offers.length,
+    },
+    'Merged offers saved to Redis',
+  );
 }
 
 /**
@@ -60,6 +77,10 @@ export async function filterOffersByPriceRange(
   const r = getRedis();
   const zkey = `hotel:merged:${cityKey(city)}:price`;
   const raw = await r.zrangebyscore(zkey, minPrice, maxPrice);
+  logger.debug(
+    { redisUrl: config.REDIS_URL, zkey, minPrice, maxPrice, hitCount: raw.length },
+    'Filtered offers from Redis',
+  );
   return raw.map((row) => JSON.parse(row) as MergedHotelOffer);
 }
 
