@@ -1,0 +1,77 @@
+services:
+  postgresql:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD: temporal
+      POSTGRES_USER: temporal
+    volumes:
+      - temporal-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U temporal']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  temporal:
+    image: temporalio/auto-setup:1.26.2
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    environment:
+      # auto-setup accepts postgres12 (not "postgresql") — wrong value exits the container immediately
+      - DB=postgres12
+      - DB_PORT=5432
+      - POSTGRES_USER=temporal
+      - POSTGRES_PWD=temporal
+      - POSTGRES_SEEDS=postgresql
+    ports:
+      - '7233:7233'
+    expose:
+      - '7233'
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    expose:
+      - '6379'
+
+  api:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+      TEMPORAL_TASK_QUEUE: hotel-offers
+      REDIS_URL: redis://redis:6379
+      APP_BASE_URL: http://api:3000
+      SUPPLIER_HTTP_TIMEOUT_MS: '8000'
+      REDIS_CACHE_TTL_SECONDS: '3600'
+    depends_on:
+      - temporal
+      - redis
+    restart: on-failure
+
+  worker:
+    build: .
+    command: ['node', 'dist/temporal/worker.js']
+    environment:
+      NODE_ENV: production
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+      TEMPORAL_TASK_QUEUE: hotel-offers
+      REDIS_URL: redis://redis:6379
+      APP_BASE_URL: http://api:3000
+      SUPPLIER_HTTP_TIMEOUT_MS: '8000'
+      REDIS_CACHE_TTL_SECONDS: '3600'
+    depends_on:
+      - api
+      - temporal
+      - redis
+    restart: on-failure
+
+volumes:
+  temporal-pg:

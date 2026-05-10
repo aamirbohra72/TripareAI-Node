@@ -1,0 +1,16 @@
+export type SupplierHotel = {
+  hotelId: string;
+  name: string;
+  price: number;
+  city: string;
+  commissionPct: number;
+};
+
+export type SupplierName = 'Supplier A' | 'Supplier B';
+
+export type MergedHotelOffer = {
+  name: string;
+  price: number;
+  supplier: SupplierName;
+  commissionPct: number;
+};
